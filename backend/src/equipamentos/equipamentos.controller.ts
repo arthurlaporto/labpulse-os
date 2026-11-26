@@ -20,13 +20,13 @@ export class EquipamentosController {
     return this.equipamentosService.buscarPorId(id, user);
   }
 
-  @Roles('ADMINISTRADOR', 'COORDENADOR_LABORATORIO')
+  @Roles('RESPONSAVEL_EQUIPAMENTO')
   @Post()
   criar(@Body() dto: CreateEquipamentoDto, @CurrentUser() user: AuthUser) {
     return this.equipamentosService.criar(dto, user);
   }
 
-  @Roles('ADMINISTRADOR', 'COORDENADOR_LABORATORIO', 'RESPONSAVEL_EQUIPAMENTO')
+  @Roles('COORDENADOR_LABORATORIO', 'RESPONSAVEL_EQUIPAMENTO')
   @Patch(':id')
   atualizar(
     @Param('id', ParseIntPipe) id: number,
@@ -36,7 +36,7 @@ export class EquipamentosController {
     return this.equipamentosService.atualizar(id, dto, user);
   }
 
-  @Roles('ADMINISTRADOR', 'COORDENADOR_LABORATORIO')
+  @Roles('COORDENADOR_LABORATORIO', 'RESPONSAVEL_EQUIPAMENTO')
   @Delete(':id')
   remover(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
     return this.equipamentosService.remover(id, user);

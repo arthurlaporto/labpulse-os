@@ -3,7 +3,6 @@ import { api, ApiError } from "./api";
 import { useAuth } from "./auth";
 import type { EntityKey, Row, StoreKey } from "./types";
 
-// Rota de cada coleção na API do Nest.
 const ROTAS: Record<StoreKey, string> = {
   usuarios: "/usuarios",
   usuariosOpcoes: "/usuarios/opcoes",
@@ -13,14 +12,15 @@ const ROTAS: Record<StoreKey, string> = {
   projetos: "/projetos",
   servicos: "/registros-uso",
   manutencao: "/manutencoes",
+  recomendacoes: "/recomendacoes",
 };
 
 type Store = Record<StoreKey, Row[]>;
 const vazio: Store = {
   usuarios: [], usuariosOpcoes: [], campi: [], laboratorios: [],
   equipamentos: [], projetos: [], servicos: [], manutencao: [],
+  recomendacoes: [],
 };
-
 interface Ctx {
   data: Store;
   loading: boolean;

@@ -4,11 +4,40 @@ const pares = (...p: [string, string][]): Option[] => p.map(([value, label]) => 
 const iguais = (...t: string[]): Option[] => t.map((x) => ({ value: x, label: x }));
 
 export const STATUS_EQUIPAMENTO = pares(
-  ["DISPONIVEL", "Disponível"], ["EM_USO", "Em uso"], ["COM_RESTRICOES", "Com restrições"],
-  ["INOPERANTE", "Inoperante"], ["SUBSTITUIDO", "Substituído / descartado"],
+  ["DISPONIVEL", "Disponível"],
+  ["EM_USO", "Em uso"],
+  ["COM_RESTRICOES", "Com restrições"],
+  ["INOPERANTE", "Inoperante"],
+  ["DESCARTADO", "Descartado"],
+  ["SUBSTITUIDO", "Substituído"],
 );
 
 export const entities: Record<EntityKey, EntityConfig> = {
+  recomendacoes: {
+      key: "recomendacoes",
+      path: "/recomendacoes",
+      title: "Recomendações",
+      subtitle: "Solicitações de aquisição de novos equipamentos para os laboratórios.",
+      createLabel: "Solicitar recomendação",
+      modalTitle: "Nova recomendação de equipamento",
+      modalHint: "Descreva o equipamento desejado e a justificativa técnica para avaliação do coordenador.",
+      columns: ["nomeEquipamento", "laboratorioId", "solicitanteId", "dataSolicitacao", "statusAprovacao"],
+      fields: [
+        { name: "nomeEquipamento", label: "Equipamento sugerido", type: "text", required: true, full: true },
+        { name: "laboratorioId", label: "Laboratório de destino", type: "select", ref: "laboratorios", required: true },
+        { name: "solicitanteId", label: "Solicitante", type: "select", ref: "usuarios", required: true },
+        { name: "especificacoesTecnicas", label: "Especificações técnicas", type: "textarea", full: true },
+        { name: "justificativa", label: "Justificativa", type: "textarea", required: true, full: true },
+        { name: "fotoReferenciaUrl", label: "Imagem de referência", type: "file", full: true },
+        {
+          name: "statusAprovacao",
+          label: "Parecer do coordenador",
+          type: "select",
+          editOnly: true,
+          options: pares(["PENDENTE", "Pendente"], ["APROVADA", "Aprovada"], ["RECUSADA", "Recusada"]),
+        },
+      ],
+    },
   servicos: {
     key: "servicos", path: "/servicos", title: "Serviços",
     subtitle: "Registros de uso e agendamentos de equipamentos dos laboratórios.",
@@ -123,6 +152,9 @@ const rotulos: Record<string, string> = {
   tipoUsuario: "Perfil", percentualDesempenho: "Desempenho", statusOperacionalidade: "Operacionalidade",
   dataInicio: "Início", dataSolicitacao: "Solicitada em", laboratorio: "Laboratório",
   professorResponsavelId: "Professor", codigoProjeto: "Código",
+  nomeEquipamento: "Equipamento",
+  solicitanteId: "Solicitante",
+  statusAprovacao: "Status",
 };
 
 export const columnLabel = (entity: EntityConfig, name: string): string =>

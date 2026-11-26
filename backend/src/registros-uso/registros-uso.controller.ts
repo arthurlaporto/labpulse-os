@@ -20,13 +20,12 @@ export class RegistrosUsoController {
     return this.registrosUsoService.buscarPorId(id, user);
   }
 
-  // Sem @Roles: qualquer usuário logado pode pedir uso.
   @Post()
   criar(@Body() dto: CreateRegistroUsoDto, @CurrentUser() user: AuthUser) {
     return this.registrosUsoService.criar(dto, user);
   }
 
-  @Roles('ADMINISTRADOR', 'COORDENADOR_LABORATORIO', 'RESPONSAVEL_EQUIPAMENTO')
+  @Roles('COORDENADOR_LABORATORIO', 'RESPONSAVEL_EQUIPAMENTO', 'INTERNO_UFF')
   @Patch(':id')
   atualizar(
     @Param('id', ParseIntPipe) id: number,
@@ -36,7 +35,7 @@ export class RegistrosUsoController {
     return this.registrosUsoService.atualizar(id, dto, user);
   }
 
-  @Roles('ADMINISTRADOR', 'COORDENADOR_LABORATORIO')
+  @Roles('COORDENADOR_LABORATORIO')
   @Delete(':id')
   remover(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
     return this.registrosUsoService.remover(id, user);

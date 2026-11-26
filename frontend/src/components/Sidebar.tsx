@@ -5,6 +5,7 @@ import {
   Folder,
   Hand,
   LayoutGrid,
+  Lightbulb,
   User,
   Wrench,
   Zap,
@@ -16,6 +17,7 @@ const items: { to: string; label: string; icon: LucideIcon }[] = [
   { to: "/", label: "Visão Geral", icon: LayoutGrid },
   { to: "/servicos", label: "Serviços", icon: Hand },
   { to: "/projetos", label: "Projetos", icon: Folder },
+  { to: "/recomendacoes", label: "Recomendações", icon: Lightbulb },
   { to: "/usuarios", label: "Usuários", icon: User },
   { to: "/laboratorios", label: "Laboratórios", icon: FlaskConical },
   { to: "/equipamentos", label: "Equipamentos", icon: Wrench },
@@ -33,7 +35,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 export function Sidebar() {
   const { user } = useAuth();
-  // A tela de usuários é só do administrador.
+  const externo = user?.tipoUsuario === "EXTERNO";
   const visiveis = items.filter(
     (i) => i.to !== "/usuarios" || user?.tipoUsuario === "ADMINISTRADOR",
   );
@@ -50,7 +52,7 @@ export function Sidebar() {
         {visiveis.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} end={to === "/"} className={linkClass}>
             <Icon size={16} strokeWidth={1.8} />
-            {label}
+            {to === "/" && externo ? "Catálogo" : label}
           </NavLink>
         ))}
       </nav>

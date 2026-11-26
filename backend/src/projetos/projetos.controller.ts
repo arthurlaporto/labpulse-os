@@ -20,13 +20,13 @@ export class ProjetosController {
     return this.projetosService.buscarPorId(id, user);
   }
 
-  @Roles('ADMINISTRADOR', 'COORDENADOR_LABORATORIO', 'INTERNO_UFF')
+  @Roles('ADMINISTRADOR', 'COORDENADOR_LABORATORIO', 'INTERNO_UFF', 'EXTERNO')
   @Post()
   criar(@Body() dto: CreateProjetoDto, @CurrentUser() user: AuthUser) {
     return this.projetosService.criar(dto, user);
   }
 
-  @Roles('ADMINISTRADOR', 'COORDENADOR_LABORATORIO', 'INTERNO_UFF')
+  @Roles('ADMINISTRADOR', 'COORDENADOR_LABORATORIO', 'INTERNO_UFF', 'EXTERNO')
   @Patch(':id')
   atualizar(
     @Param('id', ParseIntPipe) id: number,

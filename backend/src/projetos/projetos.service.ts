@@ -36,16 +36,17 @@ export class ProjetosService {
   }
 
   async criar(dto: CreateProjetoDto, user: AuthUser) {
-    await this.verificarCodigoLivre(dto.codigoProjeto);
-    // Professor interno só cadastra projeto em seu próprio nome.
-    const professorResponsavelId =
-      user.tipoUsuario === 'INTERNO_UFF' ? user.sub : dto.professorResponsavelId;
-    await this.verificarUsuario(professorResponsavelId);
-    return this.prisma.projetoPesquisa.create({
-      data: { ...dto, professorResponsavelId },
-      include: INCLUIR,
-    });
-  }
+      await this.verificarCodigoLivre(dto.codigoProjeto);
+      const professorResponsavelId =
+        user.tipoUsuario === 'INTERNO_UFF' || user.tipoUsuario === 'EXTERNO'
+          ? user.sub
+          : dto.professorResponsavelId;
+      await this.verificarUsuario(professorResponsavelId);
+      return this.prisma.projetoPesquisa.create({
+        data: { ...dto, professorResponsavelId },
+        include: INCLUIR,
+      });
+    }
 
   async atualizar(id: number, dto: UpdateProjetoDto, user: AuthUser) {
     const atual = await this.buscarPorId(id, user);

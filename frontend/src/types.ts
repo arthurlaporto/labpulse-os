@@ -1,5 +1,11 @@
 export type EntityKey =
-  | "servicos" | "projetos" | "usuarios" | "laboratorios" | "equipamentos" | "manutencao";
+  | "servicos"
+  | "projetos"
+  | "usuarios"
+  | "laboratorios"
+  | "equipamentos"
+  | "manutencao"
+  | "recomendacoes";
 export type StoreKey = EntityKey | "campi" | "usuariosOpcoes";
 
 // Uma linha vinda da API: sempre tem id numérico; o resto varia por entidade.

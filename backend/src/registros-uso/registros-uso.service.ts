@@ -48,7 +48,7 @@ export class RegistrosUsoService {
     this.validarPeriodo(inicio, fim);
 
     const equipamento = await this.equipamentoVisivel(dto.equipamentoId, user);
-    if (['INOPERANTE', 'SUBSTITUIDO'].includes(equipamento.statusOperacionalidade)) {
+    if (['INOPERANTE', 'SUBSTITUIDO', 'DESCARTADO'].includes(equipamento.statusOperacionalidade)) {
       throw new BadRequestException(`O equipamento ${equipamento.nome} não está disponível para uso`);
     }
 
@@ -79,6 +79,30 @@ export class RegistrosUsoService {
   async atualizar(id: number, dto: UpdateRegistroUsoDto, user: AuthUser) {
     const atual = await this.buscarPorId(id, user);
     const coordena = await this.access.coordena(user, atual.equipamento.laboratorioId);
+    const ehResponsavel = atual.equipamento.responsavelId === user.sub;
+
+    // Interno UFF só anexa medições/resultados no próprio registro de uso
+    if (user.tipoUsuario === 'INTERNO_UFF') {
+      if (atual.usuarioId !== user.sub) {
+        throw new ForbiddenException('Você só pode anexar medições nos seus próprios registros de uso');
+      }
+      const dadosMedicao = {
+        ...(dto.amostraDescricao !== undefined ? { amostraDescricao: dto.amostraDescricao } : {}),
+        ...(dto.oQueFoiMedido !== undefined ? { oQueFoiMedido: dto.oQueFoiMedido } : {}),
+        ...(dto.arquivosResultadoUrl !== undefined ? { arquivosResultadoUrl: dto.arquivosResultadoUrl } : {}),
+        ...(dto.intercorrencias !== undefined ? { intercorrencias: dto.intercorrencias } : {}),
+      };
+      return this.prisma.registroUso.update({
+        where: { id },
+        data: dadosMedicao,
+        include: INCLUIR,
+      });
+    }
+
+    if (!coordena && !ehResponsavel) {
+      throw new ForbiddenException('Sem permissão para alterar este registro de uso');
+    }
+
     const mexeVinculo =
       dto.usuarioId !== undefined || dto.equipamentoId !== undefined || dto.projetoId !== undefined;
     if (mexeVinculo && !coordena) {
@@ -100,21 +124,40 @@ export class RegistrosUsoService {
       dataFim: dataFim ? fim : undefined,
     };
 
-    // Só soma horas na transição para CONCLUIDO (evita contar duas vezes)
+    const equipamentoId = dto.equipamentoId ?? atual.equipamentoId;
+    const iniciando = dto.status === 'EM_ANDAMENTO' && atual.status !== 'EM_ANDAMENTO';
     const concluindo = dto.status === 'CONCLUIDO' && atual.status !== 'CONCLUIDO';
+
+    if (iniciando) {
+      return this.prisma.$transaction(async (tx) => {
+        await tx.equipamento.update({
+          where: { id: equipamentoId },
+          data: { statusOperacionalidade: 'EM_USO' },
+        });
+        return tx.registroUso.update({ where: { id }, data: dados, include: INCLUIR });
+      });
+    }
+
     if (!concluindo) {
       return this.prisma.registroUso.update({ where: { id }, data: dados, include: INCLUIR });
     }
+
     if (!fim) {
       throw new BadRequestException('Informe a data de fim para concluir o registro');
     }
     const horas = Math.max(0, Math.round((fim.getTime() - inicio.getTime()) / 3600000));
-    const equipamentoId = dto.equipamentoId ?? atual.equipamentoId;
+    const novasHoras = atual.equipamento.horasUsoAcumuladas + horas;
+    const atingiuVidaUtil =
+      atual.equipamento.vidaUtilEstimadaHoras !== null &&
+      novasHoras >= atual.equipamento.vidaUtilEstimadaHoras;
 
     return this.prisma.$transaction(async (tx) => {
       await tx.equipamento.update({
         where: { id: equipamentoId },
-        data: { horasUsoAcumuladas: { increment: horas } },
+        data: {
+          horasUsoAcumuladas: { increment: horas },
+          statusOperacionalidade: atingiuVidaUtil ? 'INOPERANTE' : 'DISPONIVEL',
+        },
       });
       return tx.registroUso.update({ where: { id }, data: dados, include: INCLUIR });
     });

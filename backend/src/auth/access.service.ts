@@ -73,9 +73,9 @@ export class AccessService {
     };
   }
 
-  /** O usuário coordena este laboratório? (o administrador vale como coordenador de todos) */
+  /** Somente o Coordenador do laboratório responde operacionalmente por ele. */
   async coordena(u: AuthUser, laboratorioId: number): Promise<boolean> {
-    if (this.isAdmin(u)) return true;
+    if (u.tipoUsuario !== 'COORDENADOR_LABORATORIO') return false;
     const n = await this.prisma.laboratorio.count({
       where: { id: laboratorioId, coordenadorId: u.sub },
     });

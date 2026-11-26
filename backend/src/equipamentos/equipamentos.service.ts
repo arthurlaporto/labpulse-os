@@ -37,20 +37,26 @@ export class EquipamentosService {
   }
 
   async criar(dto: CreateEquipamentoDto, user: AuthUser) {
-    if (!(await this.access.coordena(user, dto.laboratorioId))) {
-      throw new ForbiddenException('Você só cadastra equipamentos nos laboratórios que coordena');
-    }
     await this.verificarLaboratorio(dto.laboratorioId);
-    await this.verificarUsuario(dto.responsavelId);
+    const responsavelId = user.sub;
     const { dataAquisicao, ...resto } = dto;
     return this.prisma.equipamento.create({
-      data: { ...resto, dataAquisicao: dataAquisicao ? new Date(dataAquisicao) : undefined },
+      data: {
+        ...resto,
+        responsavelId,
+        dataAquisicao: dataAquisicao ? new Date(dataAquisicao) : undefined,
+      },
     });
   }
 
   async atualizar(id: number, dto: UpdateEquipamentoDto, user: AuthUser) {
     const atual = await this.buscarPorId(id, user);
     const coordena = await this.access.coordena(user, atual.laboratorioId);
+    const ehResponsavel = atual.responsavelId === user.sub;
+
+    if (!coordena && !ehResponsavel) {
+      throw new ForbiddenException('Somente o coordenador ou o responsável atualiza este equipamento');
+    }
 
     if (dto.laboratorioId !== undefined && dto.laboratorioId !== atual.laboratorioId) {
       if (!coordena || !(await this.access.coordena(user, dto.laboratorioId))) {
@@ -66,9 +72,27 @@ export class EquipamentosService {
     }
 
     const { dataAquisicao, ...resto } = dto;
+    const desempenhoFinal = dto.percentualDesempenho ?? atual.percentualDesempenho;
+    const vidaUtilFinal = dto.vidaUtilEstimadaHoras ?? atual.vidaUtilEstimadaHoras;
+    const horasFinal = dto.horasUsoAcumuladas ?? atual.horasUsoAcumuladas;
+
+    let statusFinal = dto.statusOperacionalidade;
+    if (
+      desempenhoFinal <= 0 ||
+      (vidaUtilFinal !== null && vidaUtilFinal !== undefined && horasFinal >= vidaUtilFinal)
+    ) {
+      if (statusFinal !== 'DESCARTADO' && statusFinal !== 'SUBSTITUIDO') {
+        statusFinal = 'INOPERANTE';
+      }
+    }
+
     return this.prisma.equipamento.update({
       where: { id },
-      data: { ...resto, dataAquisicao: dataAquisicao ? new Date(dataAquisicao) : undefined },
+      data: {
+        ...resto,
+        ...(statusFinal ? { statusOperacionalidade: statusFinal } : {}),
+        dataAquisicao: dataAquisicao ? new Date(dataAquisicao) : undefined,
+      },
     });
   }
 

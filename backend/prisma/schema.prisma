@@ -29,6 +29,7 @@ enum StatusOperacional {
   EM_USO
   COM_RESTRICOES
   INOPERANTE
+  DESCARTADO
   SUBSTITUIDO
 }
 

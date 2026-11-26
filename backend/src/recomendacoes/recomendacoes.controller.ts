@@ -38,13 +38,13 @@ export class RecomendacoesController {
     return this.recomendacoesService.buscarPorId(id, user);
   }
 
-  @Roles('ADMINISTRADOR', 'COORDENADOR_LABORATORIO', 'RESPONSAVEL_EQUIPAMENTO', 'INTERNO_UFF')
+  @Roles('COORDENADOR_LABORATORIO', 'RESPONSAVEL_EQUIPAMENTO', 'INTERNO_UFF', 'EXTERNO')
   @Post()
   criar(@Body() dto: CreateRecomendacaoDto, @CurrentUser() user: AuthUser) {
     return this.recomendacoesService.criar(dto, user);
   }
 
-  @Roles('ADMINISTRADOR', 'COORDENADOR_LABORATORIO')
+  @Roles('COORDENADOR_LABORATORIO')
   @Patch(':id')
   atualizar(
     @Param('id', ParseIntPipe) id: number,
@@ -54,7 +54,7 @@ export class RecomendacoesController {
     return this.recomendacoesService.atualizar(id, dto, user);
   }
 
-  @Roles('ADMINISTRADOR', 'COORDENADOR_LABORATORIO')
+  @Roles('COORDENADOR_LABORATORIO')
   @Delete(':id')
   remover(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
     return this.recomendacoesService.remover(id, user);
