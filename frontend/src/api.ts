@@ -1,3 +1,12 @@
+import {
+  enfileirarOperacao,
+  lerCache,
+  listarFila,
+  marcarErroNaFila,
+  removerDaFila,
+  salvarCache,
+} from "./offline/offlineStore";
+
 const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
 export class ApiError extends Error {
@@ -12,20 +21,19 @@ let aoExpirar: (() => void) | null = null;
 export const setToken = (t: string | null) => { token = t; };
 export const setAoExpirar = (fn: (() => void) | null) => { aoExpirar = fn; };
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(`${BASE}${path}`, {
-      ...init,
-      headers: {
-        "Content-Type": "application/json",
-        ...(token && { Authorization: `Bearer ${token}` }),
-        ...init?.headers,
-      },
-    });
-  } catch {
-    throw new ApiError(0, ["Não foi possível conectar à API. Verifique se o back-end está rodando."]);
-  }
+function isErroDeRede(err: unknown): boolean {
+  return !navigator.onLine || err instanceof TypeError;
+}
+
+async function rawFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...init?.headers,
+    },
+  });
 
   if (!res.ok) {
     let messages = ["Erro inesperado no servidor."];
@@ -37,11 +45,74 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
         if (body.message) messages = Array.isArray(body.message) ? body.message : [body.message];
       } catch { /* mantém a mensagem padrão */ }
     }
-    // Token vencido ou inválido: derruba a sessão.
     if (res.status === 401 && token) aoExpirar?.();
     throw new ApiError(res.status, messages);
   }
   return res.json() as Promise<T>;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const method = (init?.method ?? "GET").toUpperCase();
+  const podeEnfileirar = !path.startsWith("/auth") && (method === "POST" || method === "PATCH" || method === "DELETE");
+
+  try {
+    const data = await rawFetch<T>(path, init);
+    if (method === "GET") {
+      await salvarCache(path, data).catch(() => {});
+    }
+    return data;
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+
+    if (isErroDeRede(err)) {
+      if (method === "GET") {
+        const cached = await lerCache<T>(path).catch(() => null);
+        if (cached !== null) return cached;
+      }
+
+      if (podeEnfileirar) {
+        const parsedBody = init?.body ? JSON.parse(String(init.body)) : undefined;
+        await enfileirarOperacao({
+          method: method as "POST" | "PATCH" | "DELETE",
+          path,
+          body: parsedBody,
+        });
+        return { ...(parsedBody ?? {}), id: Date.now(), _offlinePendente: true } as T;
+      }
+    }
+
+    throw new ApiError(0, ["Não foi possível conectar à API. Verifique sua conexão com a internet."]);
+  }
+}
+
+export async function sincronizarFila(): Promise<{ enviados: number; falhas: number }> {
+  if (!navigator.onLine) return { enviados: 0, falhas: 0 };
+
+  const itens = await listarFila();
+  let enviados = 0;
+  let falhas = 0;
+
+  for (const item of itens) {
+    if (!item.id) continue;
+    try {
+      await rawFetch(item.path, {
+        method: item.method,
+        body: item.body !== undefined ? JSON.stringify(item.body) : undefined,
+      });
+      await removerDaFila(item.id);
+      enviados++;
+    } catch (err) {
+      if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
+        await marcarErroNaFila(item, err.messages.join(" "));
+        falhas++;
+      } else {
+        // Falha de rede ou 500: interrompe o loop e tenta novamente depois
+        break;
+      }
+    }
+  }
+
+  return { enviados, falhas };
 }
 
 export const api = {

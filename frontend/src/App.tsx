@@ -1,21 +1,35 @@
+import { useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { EntityPage } from "./components/EntityPage";
 import { Header } from "./components/Header";
+import { OfflineBanner } from "./components/OfflineBanner";
 import { Sidebar } from "./components/Sidebar";
 import { useData } from "./data";
 import { entities } from "./entities";
 import { Overview } from "./pages/Overview";
 import { Settings } from "./pages/Settings";
-import { useAuth } from "./auth"
+import { useAuth } from "./auth";
 
 export default function App() {
   const { error, reload } = useData();
   const { user } = useAuth();
   const admin = user?.tipoUsuario === "ADMINISTRADOR";
+
+  // Recarrega os dados do servidor automaticamente quando a conexão retornar
+  // ou quando a fila offline terminar de sincronizar
+  useEffect(() => {
+    const aoVoltarOnline = () => {
+      void reload();
+    };
+    window.addEventListener("online", aoVoltarOnline);
+    return () => window.removeEventListener("online", aoVoltarOnline);
+  }, [reload]);
+
   return (
     <div className="flex h-full">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
+        <OfflineBanner />
         <Header />
         <main className="flex-1 overflow-y-auto px-4 pb-8 pt-4">
           {error && (
