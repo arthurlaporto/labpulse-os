@@ -101,13 +101,14 @@ model Laboratorio {
 // ===================== PESSOAS =====================
 
 model Usuario {
-  id                   Int         @id @default(autoincrement())
+  id                   Int             @id @default(autoincrement())
   nome                 String
-  email                String      @unique
+  email                String          @unique
   matriculaCpf         String
   tipoUsuario          TipoUsuario
   vinculoInstitucional String
   ehUff                Boolean
+  statusAprovacao      StatusAprovacao @default(APROVADA)
   senhaHash            String?
 
   // Lados "muitos" das relações que apontam para o usuário

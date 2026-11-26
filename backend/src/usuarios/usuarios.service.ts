@@ -47,11 +47,12 @@ export class UsuariosService {
 
   // Lista enxuta para exibir nomes e preencher selects; sem e-mail nem CPF.
   opcoes() {
-    return this.prisma.usuario.findMany({
-      select: { id: true, nome: true, tipoUsuario: true, vinculoInstitucional: true },
-      orderBy: { nome: 'asc' },
-    });
-  }
+      return this.prisma.usuario.findMany({
+        where: { statusAprovacao: 'APROVADA' },
+        select: { id: true, nome: true, tipoUsuario: true, vinculoInstitucional: true },
+        orderBy: { nome: 'asc' },
+      });
+    }
 
   private async verificarEmailLivre(email: string, ignorarId?: number) {
     const existente = await this.prisma.usuario.findFirst({

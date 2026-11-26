@@ -79,6 +79,16 @@ export const entities: Record<EntityKey, EntityConfig> = {
     modalHint: "O perfil define o que a pessoa pode ver e fazer na plataforma.",
     columns: ["nome", "email", "tipoUsuario", "vinculoInstitucional", "ehUff"],
     fields: [
+      {
+        name: "statusAprovacao",
+        label: "Aprovação do cadastro",
+        type: "select",
+        options: [
+          { value: "PENDENTE", label: "Pendente" },
+          { value: "APROVADA", label: "Aprovada" },
+          { value: "RECUSADA", label: "Recusada" },
+        ],
+      },
       { name: "nome", label: "Nome completo", type: "text", required: true, full: true },
       { name: "email", label: "E-mail", type: "email", required: true, placeholder: "nome@id.uff.br" },
       { name: "matriculaCpf", label: "Matrícula ou CPF", type: "text", required: true },

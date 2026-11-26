@@ -3,10 +3,11 @@ import {
   IsEmail,
   IsEnum,
   IsNotEmpty,
+  IsOptional,
   IsString,
   MinLength,
 } from 'class-validator';
-import { TipoUsuario } from '../../generated/prisma/client';
+import { StatusAprovacao, TipoUsuario } from '../../generated/prisma/client';
 
 export class CreateUsuarioDto {
   @IsString()
@@ -29,6 +30,10 @@ export class CreateUsuarioDto {
 
   @IsBoolean()
   ehUff!: boolean;
+
+  @IsOptional()
+  @IsEnum(StatusAprovacao)
+  statusAprovacao?: StatusAprovacao;
 
   @IsString()
   @MinLength(8)
